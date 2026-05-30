@@ -1,0 +1,42 @@
+name: Arch-Eval Testing Pipeline
+
+# Run this pipeline whenever someone opens a Pull Request to the main branch
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    # Pull down the repository code onto GitHub's cloud runner
+    - name: Checkout Repository Code
+      uses: actions/checkout@v4
+
+    # Setup an isolated, predictable Python environment
+    - name: Configure Python Runtime
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    # Cache dependencies to speed up future runs
+    - name: Cache Python Dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    # Install everything required to run your project and tests
+    - name: Install Project Requirements
+      run: |
+        python -m pip install --upgrade pip
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install pytest
+
+    # Run the test suite using pytest
+    - name: Execute Pytest Suite
+      run: |
+        pytest
